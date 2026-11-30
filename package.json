@@ -12,8 +12,8 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@keycardai/express": "^0.3.0",
-    "@keycardai/oauth": "^0.6.0",
+    "@keycardai/express": "^0.12.0",
+    "@keycardai/oauth": "^0.43.0",
     "@modelcontextprotocol/sdk": "^1.15.0",
     "express": "^5.1.0",
     "zod": "^3.25.0"
