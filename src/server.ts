@@ -3,6 +3,7 @@ import express from "express";
 import {
   keycardMetadataRouter,
   requireBearerAuth,
+  type AuthenticatedRequest,
 } from "@keycardai/express";
 import { ClientSecret } from "@keycardai/oauth/server/clientSecret";
 import { TokenExchangeClient } from "@keycardai/oauth/tokenExchange";
@@ -12,21 +13,6 @@ import { registerQueryTool } from "./tools/read.js";
 import { registerExecuteTool } from "./tools/write.js";
 import { registerDeleteTool } from "./tools/delete.js";
 import type { SnowflakeTokenProvider } from "./tokenProvider.js";
-
-/** Auth context set by Keycard bearer auth middleware. */
-interface KeycardAuth {
-  token: string;
-  clientId: string;
-  scopes: string[];
-}
-
-declare global {
-  namespace Express {
-    interface Request {
-      auth?: KeycardAuth;
-    }
-  }
-}
 
 const REQUIRED_ENV_VARS = [
   "KEYCARD_ZONE_URL",
@@ -53,6 +39,9 @@ export function createApp(): express.Express {
   const defaultDatabase = process.env.SNOWFLAKE_DATABASE;
   const defaultSchema = process.env.SNOWFLAKE_SCHEMA;
   const defaultWarehouse = process.env.SNOWFLAKE_WAREHOUSE;
+  const port = process.env.PORT || "3100";
+  const resourceIdentifier =
+    process.env.MCP_RESOURCE_IDENTIFIER || `http://localhost:${port}/`;
 
   const credential = new ClientSecret(clientId, clientSecret);
   const tokenExchangeClient = new TokenExchangeClient(zoneUrl, { credential });
@@ -69,6 +58,7 @@ export function createApp(): express.Express {
   // OAuth discovery (unauthenticated)
   app.use(keycardMetadataRouter({
     issuer: zoneUrl,
+    resourceIdentifier,
     scopesSupported: ["mcp:tools"],
   }));
 
@@ -80,7 +70,11 @@ export function createApp(): express.Express {
   // MCP endpoint
   // Auth only runs on POST (tool invocations). GET/DELETE are handled by
   // the transport in stateless mode with MCP-compliant responses.
-  const bearerAuth = requireBearerAuth({ zoneUrl, requiredScopes: ["mcp:tools"] });
+  const bearerAuth = requireBearerAuth({
+    zoneUrl,
+    resourceIdentifier,
+    requiredScopes: ["mcp:tools"],
+  });
 
   app.all(
     "/mcp",
@@ -114,7 +108,7 @@ export function createApp(): express.Express {
 
       // Per-request token provider: exchanges the subject token for a
       // Snowflake-scoped token with the requested session role.
-      const auth = req.auth;
+      const auth = (req as Partial<AuthenticatedRequest>).auth;
       const getToken: SnowflakeTokenProvider = async (scope: string) => {
         const exchangeRequest = await credential.prepareTokenExchangeRequest(
           auth!.token,
