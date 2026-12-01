@@ -67,7 +67,7 @@ npm run dev    # development
 npm start      # production (after npm run build)
 ```
 
-The server runs at `http://localhost:3100/mcp`.
+The server runs at `http://localhost:3100/mcp`. Set `MCP_RESOURCE_IDENTIFIER` in `.env` if your Keycard Resource identifier differs from the default `http://localhost:3100/`.
 
 ## Connecting from Claude Code
 

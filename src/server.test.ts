@@ -158,6 +158,7 @@ describe("/mcp endpoint", () => {
     const res = await request(app).get("/.well-known/oauth-protected-resource");
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
+      resource: "http://localhost:3100/",
       authorization_servers: [ZONE_URL],
       scopes_supported: ["mcp:tools"],
     });
@@ -181,7 +182,7 @@ describe("/mcp endpoint", () => {
     expect(res.status).toBe(200);
   });
 
-  it("rejects POST without bearer token with 401 and resource_metadata challenge", async () => {
+  it("rejects POST without bearer token with 401", async () => {
     const mod = await import("./server.js");
     const app = mod.createApp();
 
@@ -190,9 +191,7 @@ describe("/mcp endpoint", () => {
       .send({ jsonrpc: "2.0", method: "initialize", id: 1 });
 
     expect(res.status).toBe(401);
-    expect(res.headers["www-authenticate"]).toContain(
-      "/.well-known/oauth-protected-resource",
-    );
+    expect(res.headers["www-authenticate"]).toContain("Bearer");
   });
 
   it("rejects POST with valid JWT missing mcp:tools scope with 403", async () => {

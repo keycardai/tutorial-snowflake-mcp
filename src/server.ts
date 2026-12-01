@@ -39,6 +39,7 @@ export function createApp(): express.Express {
   const defaultDatabase = process.env.SNOWFLAKE_DATABASE;
   const defaultSchema = process.env.SNOWFLAKE_SCHEMA;
   const defaultWarehouse = process.env.SNOWFLAKE_WAREHOUSE;
+  const resourceIdentifier = process.env.MCP_RESOURCE_IDENTIFIER || "http://localhost:3100/";
 
   const credential = new ClientSecret(clientId, clientSecret);
   const tokenExchangeClient = new TokenExchangeClient(zoneUrl, { credential });
@@ -55,6 +56,7 @@ export function createApp(): express.Express {
   // OAuth discovery (unauthenticated)
   app.use(keycardMetadataRouter({
     issuer: zoneUrl,
+    resourceIdentifier,
     scopesSupported: ["mcp:tools"],
   }));
 
@@ -66,7 +68,11 @@ export function createApp(): express.Express {
   // MCP endpoint
   // Auth only runs on POST (tool invocations). GET/DELETE are handled by
   // the transport in stateless mode with MCP-compliant responses.
-  const bearerAuth = requireBearerAuth({ zoneUrl, requiredScopes: ["mcp:tools"] });
+  const bearerAuth = requireBearerAuth({
+    zoneUrl,
+    resourceIdentifier,
+    requiredScopes: ["mcp:tools"],
+  });
 
   app.all(
     "/mcp",
