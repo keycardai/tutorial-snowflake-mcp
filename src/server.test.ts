@@ -164,6 +164,18 @@ describe("/mcp endpoint", () => {
     });
   });
 
+  it("uses PORT in the default protected resource identifier", async () => {
+    process.env.PORT = "8080";
+    delete process.env.MCP_RESOURCE_IDENTIFIER;
+
+    const mod = await import("./server.js");
+    const app = mod.createApp();
+
+    const res = await request(app).get("/.well-known/oauth-protected-resource");
+    expect(res.status).toBe(200);
+    expect(res.body.resource).toBe("http://localhost:8080/");
+  });
+
   it("handles GET via transport (no SSE in stateless mode)", async () => {
     const mod = await import("./server.js");
     const app = mod.createApp();

@@ -39,7 +39,9 @@ export function createApp(): express.Express {
   const defaultDatabase = process.env.SNOWFLAKE_DATABASE;
   const defaultSchema = process.env.SNOWFLAKE_SCHEMA;
   const defaultWarehouse = process.env.SNOWFLAKE_WAREHOUSE;
-  const resourceIdentifier = process.env.MCP_RESOURCE_IDENTIFIER || "http://localhost:3100/";
+  const port = process.env.PORT || "3100";
+  const resourceIdentifier =
+    process.env.MCP_RESOURCE_IDENTIFIER || `http://localhost:${port}/`;
 
   const credential = new ClientSecret(clientId, clientSecret);
   const tokenExchangeClient = new TokenExchangeClient(zoneUrl, { credential });
